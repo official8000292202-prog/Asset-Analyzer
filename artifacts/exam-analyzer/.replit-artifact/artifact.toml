@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "Exam PDF Analyzer"
+version = "1.0.0"
+id = "artifacts/exam-analyzer"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23072
+
+[services.development]
+run = "pnpm --filter @workspace/exam-analyzer run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/exam-analyzer", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/exam-analyzer/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23072"
+BASE_PATH = "/"

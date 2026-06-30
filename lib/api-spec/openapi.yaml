@@ -1,22 +1,24 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Exam PDF Analyzer API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: pdfs
+    description: PDF file management
+  - name: analysis
+    description: Duplicate question analysis
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +26,149 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /pdfs:
+    get:
+      operationId: listPdfs
+      tags: [pdfs]
+      summary: List all scanned PDFs
+      responses:
+        "200":
+          description: List of scanned PDFs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PdfFile"
+    delete:
+      operationId: clearAllPdfs
+      tags: [pdfs]
+      summary: Clear all PDFs and questions from the database
+      responses:
+        "200":
+          description: All data cleared
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /pdfs/upload:
+    post:
+      operationId: uploadPdfs
+      tags: [pdfs]
+      summary: Upload and process one or more PDF files
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/PdfUploadInput"
+      responses:
+        "200":
+          description: Upload results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadResult"
+
+  /pdfs/{id}:
+    delete:
+      operationId: deletePdf
+      tags: [pdfs]
+      summary: Delete a PDF and all its questions
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /stats:
+    get:
+      operationId: getStats
+      tags: [analysis]
+      summary: Get dashboard statistics
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stats"
+
+  /analysis:
+    get:
+      operationId: getAnalysis
+      tags: [analysis]
+      summary: Get duplicate question groups
+      parameters:
+        - name: threshold
+          in: query
+          schema:
+            type: integer
+            minimum: 80
+            maximum: 100
+            default: 85
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [all, exact, near]
+            default: all
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: minOccurrences
+          in: query
+          schema:
+            type: integer
+            minimum: 2
+            default: 2
+      responses:
+        "200":
+          description: Duplicate groups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DuplicateGroup"
+
+  /analysis/export:
+    get:
+      operationId: exportAnalysis
+      tags: [analysis]
+      summary: Export analysis results as CSV
+      parameters:
+        - name: threshold
+          in: query
+          schema:
+            type: integer
+            default: 85
+      responses:
+        "200":
+          description: CSV file
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +176,122 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required: [message]
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+
+    PdfFile:
+      type: object
+      properties:
+        id:
+          type: integer
+        filename:
+          type: string
+        fileHash:
+          type: string
+        pageCount:
+          type: integer
+        questionCount:
+          type: integer
+        scannedAt:
+          type: string
+      required: [id, filename, fileHash, pageCount, questionCount, scannedAt]
+
+    PdfUploadInput:
+      type: object
+      properties:
+        files:
+          type: array
+          items:
+            type: string
+            format: binary
+      required: [files]
+
+    UploadResult:
+      type: object
+      properties:
+        processed:
+          type: integer
+        skipped:
+          type: integer
+        errors:
+          type: integer
+        logs:
+          type: array
+          items:
+            $ref: "#/components/schemas/UploadLog"
+      required: [processed, skipped, errors, logs]
+
+    UploadLog:
+      type: object
+      properties:
+        filename:
+          type: string
+        status:
+          type: string
+          enum: [success, skipped, error, image_only]
+        message:
+          type: string
+        questionCount:
+          type: ["integer", "null"]
+      required: [filename, status, message]
+
+    Stats:
+      type: object
+      properties:
+        totalPdfs:
+          type: integer
+        totalQuestions:
+          type: integer
+        uniqueQuestions:
+          type: integer
+        repeatedQuestions:
+          type: integer
+        duplicateGroups:
+          type: integer
+      required: [totalPdfs, totalQuestions, uniqueQuestions, repeatedQuestions, duplicateGroups]
+
+    DuplicateGroup:
+      type: object
+      properties:
+        id:
+          type: integer
+        representative:
+          type: string
+        groupType:
+          type: string
+          enum: [exact, near]
+        similarity:
+          type: number
+        occurrenceCount:
+          type: integer
+        occurrences:
+          type: array
+          items:
+            $ref: "#/components/schemas/Occurrence"
+      required: [id, representative, groupType, similarity, occurrenceCount, occurrences]
+
+    Occurrence:
+      type: object
+      properties:
+        questionId:
+          type: integer
+        originalText:
+          type: string
+        filename:
+          type: string
+        pageNumber:
+          type: integer
+      required: [questionId, originalText, filename, pageNumber]
