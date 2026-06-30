@@ -1,0 +1,80 @@
+Build a complete Python web application for analyzing exam PDFs without using any AI or LLMs.
+
+GOAL
+I have 101 exam PDF files. The application should scan all PDFs, extract every question, and identify:
+- Exact repeated questions.
+- Similar questions with different numbers (replace all numbers with <NUM>).
+- Slight wording differences using RapidFuzz only (no AI).
+
+TECH STACK
+- Python
+- Streamlit
+- PyMuPDF (fitz)
+- RapidFuzz
+- SQLite
+- Pandas
+
+FEATURES
+1. Upload one or multiple PDF files.
+2. Extract all text from every PDF.
+3. Automatically separate individual questions.
+4. Normalize every question by:
+   - Converting to lowercase.
+   - Removing extra spaces.
+   - Removing question numbers like Q1, 1., (a), etc.
+   - Replacing all numbers with <NUM>.
+   - Removing unnecessary punctuation while keeping mathematical symbols.
+5. Store:
+   - Original question
+   - Normalized question
+   - PDF filename
+   - Page number
+6. Compare all normalized questions.
+7. Group:
+   - Exact duplicates.
+   - Near duplicates using RapidFuzz with an adjustable similarity threshold (80-100%).
+8. Display:
+   - Number of occurrences.
+   - Similarity score.
+   - Source PDF.
+   - Page number.
+   - Every original version of the question.
+9. Add search and filters.
+10. Export results to CSV and Excel.
+
+DASHBOARD
+- Total PDFs scanned.
+- Total questions extracted.
+- Total unique questions.
+- Total repeated questions.
+- Most repeated questions.
+- Progress bar while scanning.
+
+UI
+- Modern dark theme.
+- Drag-and-drop PDF upload.
+- Search bar.
+- Expandable cards for each repeated-question group.
+
+PERFORMANCE
+- Optimized for 100-500 PDFs.
+- Use SQLite to cache extracted questions so PDFs don't need to be rescanned every time.
+- Modular, clean code.
+
+ERROR HANDLING
+- Handle corrupted PDFs.
+- Detect scanned/image-only PDFs and notify the user that OCR is required.
+- Prevent duplicate uploads.
+
+PROJECT STRUCTURE
+- app.py
+- pdf_extractor.py
+- question_parser.py
+- normalizer.py
+- matcher.py
+- database.py
+- export.py
+- requirements.txt
+
+IMPORTANT
+Do NOT use OpenAI, Gemini, embeddings, sentence-transformers, OCR AI, or any other AI model. Use only Python, regex, text normalization, SQLite, and RapidFuzz. Write production-quality, well-commented code that is easy to extend later with AI if needed.
