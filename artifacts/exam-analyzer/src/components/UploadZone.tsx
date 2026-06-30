@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { 
   useListPdfs, 
@@ -20,6 +20,7 @@ import { useToast } from "@/hooks/use-toast";
 export function UploadZone() {
   const [dragActive, setDragActive] = useState(false);
   const [logs, setLogs] = useState<UploadLog[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -135,18 +136,17 @@ export function UploadZone() {
           <p className="text-sm text-muted-foreground mb-6 max-w-sm">
             Drag and drop your exam files here, or click to browse. The analysis will refresh automatically.
           </p>
-          <label>
-            <Button asChild>
-              <span>Browse Files</span>
-            </Button>
-            <input 
-              type="file" 
-              className="hidden" 
-              multiple 
-              accept=".pdf,application/pdf" 
-              onChange={handleFileChange}
-            />
-          </label>
+          <Button onClick={() => fileInputRef.current?.click()}>
+            Browse Files
+          </Button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            className="hidden"
+            multiple
+            accept=".pdf,application/pdf"
+            onChange={handleFileChange}
+          />
         </div>
 
         {logs.length > 0 && (
